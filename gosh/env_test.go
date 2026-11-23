@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 func TestPopulateEnv(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"github.com/nickwells/check.mod/v2/check"
 	"github.com/nickwells/cli.mod/cli/responder"
 	"github.com/nickwells/dirsearch.mod/v2/dirsearch"
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 	"github.com/nickwells/twrap.mod/twrap"
 )
 
@@ -389,7 +389,7 @@ func TestGetFiles(t *testing.T) {
 		testhelper.DiffInt(t, tc.IDStr(), "number of errors",
 			len(errs), tc.expErrCount)
 
-		if !testhelper.DiffStringSlice(t, tc.IDStr(), "comparable files",
+		if !testhelper.DiffSliceString(t, tc.IDStr(), "comparable files",
 			comparables, tc.expFilenames) {
 			fakeIO := setupFakeIO(t, prog, tc.IDStr(), "comparable", "")
 
@@ -404,7 +404,7 @@ func TestGetFiles(t *testing.T) {
 				string(stderr), tc.expComparableStderr)
 		}
 
-		if !testhelper.DiffStringSlice(t, tc.IDStr(), "duplicate files",
+		if !testhelper.DiffSliceString(t, tc.IDStr(), "duplicate files",
 			duplicates, tc.expDuplicates) {
 			fakeIO := setupFakeIO(t, prog, tc.IDStr(), "duplicate", "")
 
@@ -460,7 +460,7 @@ func TestShortNames(t *testing.T) {
 		prog.searchDir = tc.searchDir
 		shortnames, maxLen := prog.shortNames(tc.names)
 		testhelper.DiffInt(t, tc.IDStr(), "maxLen", maxLen, tc.expMaxLen)
-		testhelper.DiffStringSlice(t, tc.IDStr(), "short-names",
+		testhelper.DiffSliceString(t, tc.IDStr(), "short-names",
 			shortnames, tc.expShortNames)
 	}
 }
@@ -568,14 +568,9 @@ func TestProcessDuplicateFiles(t *testing.T) {
 		testhelper.DiffString(t, tc.IDStr(), "stderr",
 			string(stderr), tc.expStderr)
 
-		err = testhelper.DiffVals(*prog, *expProg,
+		testhelper.DiffAnyVal(t, tc.IDStr(), "prog", *prog, *expProg,
 			[]string{"deleteDupR"},
 			[]string{"twc"})
-		if err != nil {
-			t.Log(tc.IDStr())
-			t.Log("\t: resulting prog values differ: ", err)
-			t.Error("\t: unexpected Prog value")
-		}
 
 		count, errs := dirsearch.CountRecurse(tempTestDir,
 			check.FileInfoIsRegular,
@@ -754,16 +749,11 @@ func TestProcessComparableFiles(t *testing.T) {
 		testhelper.DiffString(t, tc.IDStr(), "stderr",
 			string(stderr), tc.expStderr)
 
-		err = testhelper.DiffVals(*prog, *tc.expProg,
+		testhelper.DiffAnyVal(t, tc.IDStr(), "prog", *prog, *tc.expProg,
 			[]string{"searchDir"},
 			[]string{"showDiffR"},
 			[]string{"indent"},
 			[]string{"twc"})
-		if err != nil {
-			t.Log(tc.IDStr())
-			t.Log("\t: resulting prog values differ: ", err)
-			t.Error("\t: unexpected Prog value")
-		}
 
 		count, errs := dirsearch.CountRecurse(tempTestDir,
 			check.FileInfoIsRegular,

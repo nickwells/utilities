@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 func TestComment(t *testing.T) {

@@ -3,19 +3,14 @@ package main
 import (
 	"testing"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
-)
-
-const (
-	testDataDir        = "testdata"
-	statusReportSubDir = "statusReport"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 var gfc = testhelper.GoldenFileCfg{
-	DirNames:               []string{testDataDir, statusReportSubDir},
+	DirNames:               []string{"statusReport"},
 	Sfx:                    "txt",
-	UpdFlagName:            "upd-status-report-files",
-	KeepBadResultsFlagName: "keep-bad-status-report-results",
+	UpdFlagName:            "upd-files-status-report",
+	KeepBadResultsFlagName: "keep-bad-results-status-report",
 }
 
 func init() {

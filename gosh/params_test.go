@@ -5,7 +5,7 @@ import (
 
 	"github.com/nickwells/param.mod/v7/param"
 	"github.com/nickwells/param.mod/v7/paramset"
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 	"github.com/nickwells/versionparams.mod/versionparams"
 )
 
@@ -45,7 +45,7 @@ func TestAllParams(t *testing.T) {
 					args = append(args, "")
 				}
 
-				panicked, panicVal := testhelper.PanicSafe(func() {
+				panicked, panicVal, _ := testhelper.PanicSafe(func() {
 					localG := newGosh()
 					localSLP := &snippetListParams{}
 					localPS := paramset.NewNoHelpNoExitNoErrRpt(

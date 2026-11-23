@@ -12,7 +12,7 @@ import (
 	"github.com/nickwells/param.mod/v7/param"
 	"github.com/nickwells/param.mod/v7/paramset"
 	"github.com/nickwells/param.mod/v7/paramtest"
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 const (
@@ -30,27 +30,6 @@ const (
 	snippet0    = "s0"
 	snippet1    = "s1"
 )
-
-// cmpGoshStruct compares the value with the expected value and returns
-// an error if they differ
-func cmpGoshStruct(iVal, iExpVal any) error {
-	val, ok := iVal.(*gosh)
-	if !ok {
-		return errors.New("Bad value: not a pointer to a Gosh struct")
-	}
-
-	expVal, ok := iExpVal.(*gosh)
-	if !ok {
-		return errors.New("Bad expected value: not a pointer to a Gosh struct")
-	}
-
-	return testhelper.DiffVals(val, expVal,
-		[]string{"snippets"},             // ignore diffs in the snippet caches
-		[]string{"snippetDirs"},          // ... and the snippet dir list
-		[]string{"runInReadloopSetters"}, // ... and the lists of ByName param
-		[]string{"runAsWebserverSetters"},
-	)
-}
 
 // makePSet returns a param set with the gosh params set up
 func makePSet(g *gosh) *param.PSet {
@@ -87,9 +66,8 @@ func mkTestParser(
 		ExpParseErrors: errs,
 		Ps:             makePSet(actVal),
 
-		Val:       actVal,
-		ExpVal:    expVal,
-		CheckFunc: cmpGoshStruct,
+		Val:    actVal,
+		ExpVal: expVal,
 
 		PostParse: goshPostParse,
 
@@ -917,5 +895,11 @@ func TestParseParamsCmd(t *testing.T) {
 
 	for _, tc := range testCases {
 		_ = tc.Test(t)
+		testhelper.DiffAnyVal(t, tc.IDStr(), "gosh", tc.Val, tc.ExpVal,
+			[]string{"snippets"},             // ignore snippet caches diffs
+			[]string{"snippetDirs"},          // ... and the snippet dir list
+			[]string{"runInReadloopSetters"}, // ... etc
+			[]string{"runAsWebserverSetters"},
+		)
 	}
 }

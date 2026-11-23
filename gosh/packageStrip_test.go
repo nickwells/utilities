@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
 func TestPackageStrip(t *testing.T) {

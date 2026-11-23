@@ -6,159 +6,207 @@ import (
 	"testing"
 
 	"github.com/nickwells/errutil.mod/errutil"
+	"github.com/nickwells/param.mod/v7/param"
 	"github.com/nickwells/param.mod/v7/paramset"
 	"github.com/nickwells/param.mod/v7/paramtest"
-	"github.com/nickwells/testhelper.mod/v2/testhelper"
+	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
-// cmpProgStruct compares the value with the expected value and returns
-// an error if they differ
-func cmpProgStruct(iVal, iExpVal any) error {
-	val, ok := iVal.(*prog)
-	if !ok {
-		return errors.New("Bad value: not a pointer to a Prog struct")
-	}
-
-	expVal, ok := iExpVal.(*prog)
-	if !ok {
-		return errors.New("Bad expected value: not a pointer to a Prog struct")
-	}
-
-	return testhelper.DiffVals(val, expVal)
-}
-
-// mkTestParser populates and returns a paramtest.Parser ready to be added to
-// the testcases.
-func mkTestParser(
-	errs errutil.ErrMap, id testhelper.ID,
-	progSetter func(prog *prog),
-	preFunc, postFunc func() error,
-	args ...string,
-) paramtest.Parser {
+// mkInitTestVals returns an initial ActVal, ExpVal and a PSet with the
+// parameters added.
+func mkInitTestVals() (*prog, *prog, *param.PSet) {
 	actVal := newProg()
 	ps := paramset.NewNoHelpNoExitNoErrRpt(
 		addParams(actVal),
 	)
-
 	expVal := newProg()
-	if progSetter != nil {
-		progSetter(expVal)
-	}
 
-	return paramtest.Parser{
-		ID:             id,
-		ExpParseErrors: errs,
-		Val:            actVal,
-		Ps:             ps,
-		ExpVal:         expVal,
-		Args:           args,
-		CheckFunc:      cmpProgStruct,
-		Pre:            preFunc,
-		Post:           postFunc,
-	}
+	return actVal, expVal, ps
 }
 
 // TestParseParams will use the paramtest.Parser to make sure the
 // behaviour of the parameter setting is as expected.
 func TestParseParamsCmdProg(t *testing.T) {
+	const badParam = "nonesuch"
+
 	testCases := []paramtest.Parser{}
 
-	// no params; no change
-	testCases = append(testCases,
-		mkTestParser(nil, testhelper.MkID("good: no params, no change"),
-			nil, nil, nil))
+	{
+		actVal, expVal, ps := mkInitTestVals()
+
+		testCases = append(testCases, paramtest.Parser{
+			ID:     testhelper.MkID("good: no params, no change"),
+			Val:    actVal,
+			Ps:     ps,
+			ExpVal: expVal,
+		})
+	}
 
 	{
+		actVal, expVal, ps := mkInitTestVals()
 		parseErrs := errutil.ErrMap{}
 		parseErrs.AddError(
 			paramNameCmpAction,
-			errors.New(`value is not allowed: "nonesuch"`+"\n"+
+			errors.New(`value is not allowed: "`+badParam+`"`+"\n"+
 				"At: [command line]:"+
-				` Supplied Parameter:2: "-comparable-action" "nonesuch"`))
+				` Supplied Parameter:2: "-`+paramNameCmpAction+
+				`" "`+badParam+`"`))
 
 		testCases = append(testCases,
-			mkTestParser(parseErrs, testhelper.MkID("bad: cmp-action"),
-				nil, nil, nil,
-				"-"+paramNameCmpAction, "nonesuch"))
+			paramtest.Parser{
+				ID:             testhelper.MkID("bad: cmp-action"),
+				ExpParseErrors: parseErrs,
+				Ps:             ps,
+				Val:            actVal,
+				ExpVal:         expVal,
+				Args:           []string{"-" + paramNameCmpAction, badParam},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+		expVal.cmpAction = caKeepAll
+
 		testCases = append(testCases,
-			mkTestParser(nil, testhelper.MkID("good: cmp-action"),
-				func(prog *prog) { prog.cmpAction = caKeepAll }, nil, nil,
-				"-"+paramNameCmpAction, string(caKeepAll)))
+			paramtest.Parser{
+				ID:     testhelper.MkID("good: cmp-action"),
+				Ps:     ps,
+				Val:    actVal,
+				ExpVal: expVal,
+				Args:   []string{"-" + paramNameCmpAction, string(caKeepAll)},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+
 		parseErrs := errutil.ErrMap{}
 		parseErrs.AddError(
 			paramNameDupAction,
-			errors.New(`value is not allowed: "nonesuch"`+"\n"+
+			errors.New(`value is not allowed: "`+badParam+`"`+"\n"+
 				"At: [command line]:"+
-				` Supplied Parameter:2: "-duplicate-action" "nonesuch"`))
+				` Supplied Parameter:2: "-`+paramNameDupAction+
+				`" "`+badParam+`"`))
 
 		testCases = append(testCases,
-			mkTestParser(parseErrs, testhelper.MkID("bad: dup-action"),
-				nil, nil, nil,
-				"-"+paramNameDupAction, "nonesuch"))
+			paramtest.Parser{
+				ID:             testhelper.MkID("bad: dup-action"),
+				ExpParseErrors: parseErrs,
+				Ps:             ps,
+				Val:            actVal,
+				ExpVal:         expVal,
+				Args:           []string{"-" + paramNameDupAction, badParam},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+		expVal.dupAction = daKeep
+
 		testCases = append(testCases,
-			mkTestParser(nil, testhelper.MkID("good: dup-action"),
-				func(prog *prog) { prog.dupAction = daKeep }, nil, nil,
-				"-"+paramNameDupAction, string(daKeep)))
+			paramtest.Parser{
+				ID:     testhelper.MkID("good: dup-action"),
+				Ps:     ps,
+				Val:    actVal,
+				ExpVal: expVal,
+				Args:   []string{"-" + paramNameDupAction, string(daKeep)},
+			})
 	}
+
 	{
 		const tmpDirTest = "_tmpdir.test"
 
+		actVal, expVal, ps := mkInitTestVals()
+		expVal.searchDir = tmpDirTest
+
 		testCases = append(testCases,
-			mkTestParser(nil, testhelper.MkID("good: dir"),
-				func(prog *prog) { prog.searchDir = tmpDirTest },
-				func() error { return os.Mkdir(tmpDirTest, 0o700) },
-				func() error { return os.Remove(tmpDirTest) },
-				"-"+paramNameDir, tmpDirTest))
+			paramtest.Parser{
+				ID:     testhelper.MkID("good: dir"),
+				Ps:     ps,
+				Val:    actVal,
+				ExpVal: expVal,
+				Pre:    func() error { return os.Mkdir(tmpDirTest, 0o700) },
+				Post:   func() error { return os.Remove(tmpDirTest) },
+				Args:   []string{"-" + paramNameDir, tmpDirTest},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+
 		parseErrs := errutil.ErrMap{}
 		parseErrs.AddError(
 			paramNameDir,
-			errors.New(`path: "nonesuch": should exist but does not;`+
-				` "." exists but "nonesuch" does not`+
+			errors.New(`path: "`+badParam+`": should exist but does not;`+
+				` "." exists but "`+badParam+`" does not`+
 				"\n"+
 				"At: [command line]:"+
-				` Supplied Parameter:2: "-dir" "nonesuch"`))
+				` Supplied Parameter:2: "-`+paramNameDir+`" "`+badParam+`"`))
 
 		testCases = append(testCases,
-			mkTestParser(parseErrs, testhelper.MkID("bad: dir"),
-				nil, nil, nil,
-				"-"+paramNameDir, "nonesuch"))
+			paramtest.Parser{
+				ID:             testhelper.MkID("bad: dir"),
+				ExpParseErrors: parseErrs,
+				Ps:             ps,
+				Val:            actVal,
+				ExpVal:         expVal,
+				Args:           []string{"-" + paramNameDir, badParam},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+		expVal.searchSubDirs = false
+
 		testCases = append(testCases,
-			mkTestParser(nil, testhelper.MkID("good: dont-recurse"),
-				func(prog *prog) { prog.searchSubDirs = false }, nil, nil,
-				"-"+paramNameNoRecurse))
+			paramtest.Parser{
+				ID:     testhelper.MkID("good: dont-recurse"),
+				Ps:     ps,
+				Val:    actVal,
+				ExpVal: expVal,
+				Args:   []string{"-" + paramNameNoRecurse},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+		expVal.fileExtension = ".pre"
+
 		testCases = append(testCases,
-			mkTestParser(nil, testhelper.MkID("good: extension"),
-				func(prog *prog) { prog.fileExtension = ".pre" }, nil, nil,
-				"-"+paramNameExtension, ".pre"))
+			paramtest.Parser{
+				ID:             testhelper.MkID("good: extension"),
+				ExpParseErrors: nil,
+				Ps:             ps,
+				Val:            actVal,
+				ExpVal:         expVal,
+				Args:           []string{"-" + paramNameExtension, ".pre"},
+			})
 	}
+
 	{
+		actVal, expVal, ps := mkInitTestVals()
+
 		parseErrs := errutil.ErrMap{}
 		parseErrs.AddError(
 			paramNameExtension,
 			errors.New("the length of the string (0) is incorrect:"+
 				" the value (0) must be greater than 0\n"+
 				"At: [command line]:"+
-				` Supplied Parameter:2: "-extension" ""`))
+				` Supplied Parameter:2: "-`+paramNameExtension+`" ""`))
 
 		testCases = append(testCases,
-			mkTestParser(parseErrs, testhelper.MkID("bad: extension"),
-				nil, nil, nil,
-				"-"+paramNameExtension, ""))
+			paramtest.Parser{
+				ID:             testhelper.MkID("bad: extension"),
+				ExpParseErrors: parseErrs,
+				Ps:             ps,
+				Val:            actVal,
+				ExpVal:         expVal,
+				Args:           []string{"-" + paramNameExtension, ""},
+			})
 	}
 
 	for _, tc := range testCases {
 		_ = tc.Test(t)
+		testhelper.DiffAnyVal(t, tc.IDStr(), "prog", tc.Val, tc.ExpVal)
 	}
 }
