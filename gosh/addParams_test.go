@@ -16,20 +16,122 @@ import (
 )
 
 const (
-	testCodeFile0 = "testdata/codeFile0"
-	testCodeFile1 = "testdata/codeFile1"
-	testCodeFile2 = "testdata/codeFile2"
+	testCodeFile0 = "codeFile0"
+	testCodeFile1 = "codeFile1"
+	testCodeFile2 = "codeFile2"
 
-	testDataFile1   = "testdata/file1"
-	testDataFile2   = "testdata/file2"
-	testHasOrigFile = "testdata/hasOrigFile"
+	testDataFile1       = "file1"
+	testDataFile2       = "file2"
+	testHasOrigFile     = "hasOrigFile"
+	testHasOrigFileOrig = "hasOrigFile.orig"
 
-	testNoSuchFile = "testdata/nonesuch"
+	testNoSuchFile = "nonesuch"
 
 	snippetsDir = "snippets"
 	snippet0    = "s0"
 	snippet1    = "s1"
 )
+
+// makeAddParamsDirMap creates the directory map for the testdata
+func makeAddParamsDirMap() testhelper.TestDataDirMap {
+	const (
+		noWriteDirPerms    = 0o500
+		readWriteDirPerms  = 0o700
+		nilPerms           = 0o000
+		allPerms           = 0o700
+		readOnlyFilePerms  = 0o400
+		readWriteFilePerms = 0o600
+	)
+
+	canonicalMap := testhelper.TestDataDirMap{}
+
+	canonicalMap[testCodeFile0] = testhelper.TestDataDirEntry{
+		Filename:   "codeFile0",
+		Exists:     true,
+		HasContent: true,
+		Content:    "// contents of testdata/codeFile0",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testCodeFile1] = testhelper.TestDataDirEntry{
+		Filename:   "codeFile1",
+		Exists:     true,
+		HasContent: true,
+		Content:    "// contents of testdata/codeFile1",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testCodeFile2] = testhelper.TestDataDirEntry{
+		Filename:   "codeFile2",
+		Exists:     true,
+		HasContent: true,
+		Content:    "// contents of testdata/codeFile2",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testDataFile1] = testhelper.TestDataDirEntry{
+		Filename:   "file1",
+		Exists:     true,
+		HasContent: true,
+		Content:    "contents of file1",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testDataFile2] = testhelper.TestDataDirEntry{
+		Filename:   "file2",
+		Exists:     true,
+		HasContent: true,
+		Content:    "contents of file2",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testHasOrigFile] = testhelper.TestDataDirEntry{
+		Filename:   "hasOrigFile",
+		Exists:     true,
+		HasContent: true,
+		Content:    "contents of hasOrigFile",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testHasOrigFileOrig] = testhelper.TestDataDirEntry{
+		Filename:   "hasOrigFile.orig",
+		Exists:     true,
+		HasContent: true,
+		Content:    "contents of hasOrigFile.orig",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[testNoSuchFile] = testhelper.TestDataDirEntry{
+		Filename: "nonesuch",
+		Exists:   false,
+		Perms:    readWriteFilePerms,
+	}
+
+	canonicalMap[snippetsDir] = testhelper.TestDataDirEntry{
+		IsDir:    true,
+		Filename: "snippets",
+		Exists:   true,
+		Perms:    readWriteDirPerms,
+	}
+
+	canonicalMap[snippet0] = testhelper.TestDataDirEntry{
+		Filename:   filepath.Join("snippets", "s0"),
+		Exists:     true,
+		HasContent: true,
+		Content:    "// snippet 0",
+		Perms:      readWriteFilePerms,
+	}
+
+	canonicalMap[snippet1] = testhelper.TestDataDirEntry{
+		Filename:   filepath.Join("snippets", "s1"),
+		Exists:     true,
+		HasContent: true,
+		Content:    "// snippet 1",
+		Perms:      readWriteFilePerms,
+	}
+
+	return canonicalMap
+}
 
 // makePSet returns a param set with the gosh params set up
 func makePSet(g *gosh) *param.PSet {
@@ -78,13 +180,14 @@ func mkTestParser(
 // populateFileScriptEntries generates the slice of file contents for the
 // codefiles. This slice is used to check that the -...-file parameters are
 // working correctly
-func populateFileScriptEntries(t *testing.T) ([]string, []scriptEntry) {
+func populateFileScriptEntries(t *testing.T, apdm testhelper.TestDataDirMap,
+) ([]string, []scriptEntry) {
 	t.Helper()
 
 	files := []string{
-		testCodeFile0,
-		testCodeFile1,
-		testCodeFile2,
+		apdm[testCodeFile0].Filename,
+		apdm[testCodeFile1].Filename,
+		apdm[testCodeFile2].Filename,
 	}
 
 	fileSE := []scriptEntry{}
@@ -104,10 +207,11 @@ func populateFileScriptEntries(t *testing.T) ([]string, []scriptEntry) {
 
 // populateSnippetScriptEntries generates the slice of snippets. This slice
 // is used to check that the -...-snippet parameters are working correctly
-func populateSnippetScriptEntries() ([]string, []scriptEntry) {
+func populateSnippetScriptEntries(apdm testhelper.TestDataDirMap,
+) ([]string, []scriptEntry) {
 	snippets := []string{
-		snippet0,
-		snippet1,
+		apdm[snippet0].Filename,
+		apdm[snippet1].Filename,
 	}
 	snippetSE := []scriptEntry{}
 
@@ -383,10 +487,22 @@ func TestParseParamsCmdGosh(t *testing.T) {
 // behaviour of the parameter setting is as expected. This tests just the
 // parameters in the 'cmd-readloop' group.
 func TestParseParamsCmdReadloop(t *testing.T) {
+	apdm, cleanup := makeAddParamsDirMap().MakeDir(t)
+
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	if apdm == nil {
+		t.Fatal("couldn't create the test files/directories")
+
+		return
+	}
+
 	shouldExistErr := fmt.Errorf("path: %q: %w",
-		testNoSuchFile, filecheck.ErrShouldExistButDoesNot)
+		apdm[testNoSuchFile].Filename, filecheck.ErrShouldExistButDoesNot)
 	shouldNotExistErr := fmt.Errorf("path: %q: %w",
-		testHasOrigFile+".orig", filecheck.ErrShouldNotExistButDoes)
+		apdm[testHasOrigFileOrig].Filename, filecheck.ErrShouldNotExistButDoes)
 
 	printVal, printValSE := populatePrintScriptEntries()
 
@@ -431,7 +547,7 @@ func TestParseParamsCmdReadloop(t *testing.T) {
 					g.inPlaceEdit = true
 					g.errMap.AddError("original file check", shouldNotExistErr)
 				},
-				p, "--", testHasOrigFile))
+				p, "--", apdm[testHasOrigFile].Filename))
 
 		testCases = append(testCases,
 			mkTestParser(nil,
@@ -647,6 +763,18 @@ func TestParseParamsCmdWeb(t *testing.T) {
 // of the parameter setting is as expected. This tests bad combinations of
 // parameters.
 func TestParseParamsBad(t *testing.T) {
+	apdm, cleanup := makeAddParamsDirMap().MakeDir(t)
+
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	if apdm == nil {
+		t.Fatal("couldn't create the test files/directories")
+
+		return
+	}
+
 	stmt, stmtSE := populateCodeScriptEntries()
 
 	testCases := []paramtest.Parser{}
@@ -755,8 +883,19 @@ func TestParseParamsPrinting(t *testing.T) {
 // behaviour of the parameter setting is as expected. This tests just the
 // snippet parameters.
 func TestParseParamsSnippets(t *testing.T) {
-	snippets, snippetsSE := populateSnippetScriptEntries()
-	sdPath := filepath.Join("testdata", snippetsDir)
+	apdm, cleanup := makeAddParamsDirMap().MakeDir(t)
+
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	if apdm == nil {
+		t.Fatal("couldn't create the test files/directories")
+
+		return
+	}
+
+	snippets, snippetsSE := populateSnippetScriptEntries(apdm)
 
 	testCases := []paramtest.Parser{}
 
@@ -792,11 +931,13 @@ func TestParseParamsSnippets(t *testing.T) {
 						snippetsSE[0],
 						snippetsSE[1],
 					}
-					g.snippetDirs = append([]string{sdPath}, g.snippetDirs...)
+					g.snippetDirs = append(
+						[]string{apdm[snippetsDir].Filename},
+						g.snippetDirs...)
 				},
-				"-snippet-dir", filepath.Join("testdata", snippetsDir),
-				p.param, snippets[0],
-				p.param, snippets[1]))
+				"-snippet-dir", apdm[snippetsDir].Filename,
+				p.param, filepath.Base(snippets[0]),
+				p.param, filepath.Base(snippets[1])))
 	}
 
 	for _, tc := range testCases {
@@ -808,8 +949,20 @@ func TestParseParamsSnippets(t *testing.T) {
 // behaviour of the parameter setting is as expected. This tests just the
 // parameters in the 'cmd' group.
 func TestParseParamsCmd(t *testing.T) {
+	apdm, cleanup := makeAddParamsDirMap().MakeDir(t)
+
+	if cleanup != nil {
+		defer cleanup()
+	}
+
+	if apdm == nil {
+		t.Fatal("couldn't create the test files/directories")
+
+		return
+	}
+
 	stmt, stmtSE := populateCodeScriptEntries()
-	file, fileSE := populateFileScriptEntries(t)
+	file, fileSE := populateFileScriptEntries(t, apdm)
 
 	testCases := []paramtest.Parser{}
 
@@ -885,7 +1038,7 @@ func TestParseParamsCmd(t *testing.T) {
 		}, "-local-module", "a=>testdata"))
 
 	{
-		sdPath := filepath.Join("testdata", snippetsDir)
+		sdPath := apdm[snippetsDir].Filename
 
 		testCases = append(testCases,
 			mkTestParser(nil, testhelper.MkID(""), func(g *gosh) {
