@@ -6,12 +6,7 @@ import (
 	"github.com/nickwells/testhelper.mod/v3/testhelper"
 )
 
-var gfc = testhelper.GoldenFileCfg{
-	DirNames:               []string{"statusReport"},
-	Sfx:                    "txt",
-	UpdFlagName:            "upd-files-status-report",
-	KeepBadResultsFlagName: "keep-bad-results-status-report",
-}
+var gfc = testhelper.GoldenFileCfg{ID: "statusReport"}
 
 func init() {
 	gfc.AddUpdateFlag()
