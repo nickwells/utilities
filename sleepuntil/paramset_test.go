@@ -8,11 +8,8 @@ import (
 
 func TestMakeParamSet(t *testing.T) {
 	prog := newProg()
-	panicked, panicVal, stack := testhelper.PanicSafe(func() {
+	pi := testhelper.PanicSafe(func() {
 		_ = makeParamSet(prog)
 	})
-	testhelper.PanicCheckError(t, "makeParamSet",
-		panicked, false,
-		panicVal, []string{},
-		stack)
+	testhelper.CheckNoPanic(t, "makeParamSet", pi)
 }

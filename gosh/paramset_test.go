@@ -9,11 +9,8 @@ import (
 func TestMakeParamSet(t *testing.T) {
 	g := newGosh()
 	slp := &snippetListParams{}
-	panicked, panicVal, stack := testhelper.PanicSafe(func() {
+	pi := testhelper.PanicSafe(func() {
 		_ = makeParamSet(g, slp)
 	})
-	testhelper.PanicCheckError(t, "makeParamSet",
-		panicked, false,
-		panicVal, []string{},
-		stack)
+	testhelper.CheckNoPanic(t, "makeParamSet", pi)
 }

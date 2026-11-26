@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/nickwells/param.mod/v7/param"
@@ -45,17 +46,16 @@ func TestAllParams(t *testing.T) {
 					args = append(args, "")
 				}
 
-				panicked, panicVal, _ := testhelper.PanicSafe(func() {
+				pi := testhelper.PanicSafe(func() {
 					localG := newGosh()
 					localSLP := &snippetListParams{}
 					localPS := paramset.NewNoHelpNoExitNoErrRpt(
 						paramOptFuncs(localG, localSLP)...)
 					localPS.Parse(args)
 				})
-				if panicked {
-					t.Log("Panic: ", panicVal)
-					t.Errorf("failed to parse param: %q", pName)
-				}
+				testhelper.CheckNoPanic(t,
+					fmt.Sprintf("parsing param: %q", pName),
+					pi)
 			}
 		}
 	}
